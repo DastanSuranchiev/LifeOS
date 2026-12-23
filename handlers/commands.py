@@ -9,6 +9,7 @@ from datetime import datetime
 
 
 
+
 router_commands = Router()
 
 @router_commands.message(Command('start'))
@@ -19,7 +20,6 @@ async def start(message: Message):
                         '            Personal Management System\n'
                         '╚══════════════════════════════╝\n',
                         reply_markup=buttons.menu_inline)
-    await message.answer(f'Привет. Твой телеграм ID - {message.from_user.id}')
 
 
 
@@ -74,7 +74,9 @@ async def get_task(message: Message):
             f'<b>Продолжительность:</b> {duration}\n'
             f'<b>Начало задания:</b> {start_time}',
 
-            parse_mode='HTML'
+            parse_mode='HTML',
+            reply_markup=buttons.task_action(id=id ),
+
 )
         
 
@@ -83,6 +85,7 @@ async def get_task(message: Message):
 async def tasks_callback(callback: CallbackQuery):
     await get_task(callback.message)
     await callback.answer()
+
 
 
 
@@ -165,3 +168,42 @@ async def my_plans_callback(callback: CallbackQuery):
     await callback.answer()
 
 
+
+
+@router_commands.callback_query(F.data.startswith('delete:'))
+async def delete_task_callback(callback: CallbackQuery):
+    id = int(callback.data.split(':')[1])
+
+    await callback.message.edit_reply_markup(
+        reply_markup=buttons.confirm_delete(id)
+    )
+
+    await callback.message.answer(
+        'Вы действительно хотите удалить задание?'
+    )
+
+    await callback.answer()
+
+
+@router_commands.callback_query(F.data.startswith('confirm_delete:'))
+async def confirm_delete_task(callback: CallbackQuery):
+    id = int(callback.data.split(':')[1])
+
+    await db.delete_task(id)
+
+    await callback.message.delete()
+
+    await callback.answer('Задание удалено!')
+
+
+@router_commands.callback_query(F.data.startswith('cancel_delete:'))
+async def cancel_delete_task(callback: CallbackQuery):
+    id = int(callback.data.split(':')[1])
+
+    await callback.message.edit_reply_markup(
+        reply_markup=None
+    )
+
+    await callback.message.answer('Удаление отменено!')
+
+    await callback.answer() 

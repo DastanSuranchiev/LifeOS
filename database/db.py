@@ -51,9 +51,7 @@ async def mark_reminder_sent(task_id):
 
 
 
-async def delete_task(task_id):
+async def delete_task(id):
     async with aiosqlite.connect(path_db) as conn:
-        await conn.execute(queries.delete_task, (task_id,))
+        await conn.execute(queries.delete_task, (id,))
         await conn.commit()
-
-
